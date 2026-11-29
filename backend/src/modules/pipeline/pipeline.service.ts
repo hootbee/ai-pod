@@ -138,7 +138,8 @@ export class PipelineService {
     try {
       briefing = await this.retryWithTimeout(
         () => this.aiProcessorService.processNewsBriefing(articles),
-        60_000,
+        // 약 5천 자 한국어 대본을 Sonnet으로 생성하면 60초를 넘길 수 있다.
+        180_000,
         2,
       );
       await this.pipelineRunService.completeStep(run, 'script_generation');

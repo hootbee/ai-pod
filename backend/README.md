@@ -10,7 +10,7 @@ AI 기반 IT 팟캐스트 자동 생성 백엔드 서버입니다.
 - **Runtime**: Node.js + NestJS (TypeScript)
 - **DB**: PostgreSQL 15
 - **Cache**: Redis 7 (BullMQ 큐)
-- **AI**: Google Gemini 2.5 Flash (스크립트, 카드뉴스, 헤드라인)
+- **AI**: Claude Sonnet 5.5 (기사 검색, 스크립트, 카드뉴스, 헤드라인), Gemini 이미지 (썸네일)
 - **TTS**: Google Cloud Text-to-Speech Chirp 3 HD API
 - **카드뉴스 렌더링**: Puppeteer (HTML → 1080×1080 PNG)
 - **이미지 검색**: Unsplash API
@@ -21,7 +21,7 @@ AI 기반 IT 팟캐스트 자동 생성 백엔드 서버입니다.
 
 - Node.js 20+
 - Docker & Docker Compose
-- Gemini API 키 ([발급](https://aistudio.google.com/app/apikey))
+- Anthropic API 키 ([발급](https://platform.claude.com/settings/keys))
 - Google Cloud TTS API 키 ([Cloud Console](https://console.cloud.google.com))
 - Unsplash API 키 ([발급](https://unsplash.com/developers))
 - Google OAuth Web Client ID ([Firebase Console](https://console.firebase.google.com) → Authentication → Google)
@@ -44,7 +44,9 @@ DB_USER=myuser
 DB_PASSWORD=mypassword
 DB_NAME=aipod_db
 
-# AI (Mindlogic / Gemini)
+# AI
+ANTHROPIC_API_KEY=your_anthropic_api_key
+# Mindlogic / Gemini (썸네일 이미지, 앱 기동 시 필요)
 MINDLOGIC_API_KEY=your_mindlogic_api_key
 MINDLOGIC_BASE_URL=https://factchat-cloud.mindlogic.ai/v1/api/google/models/generate-content
 MINDLOGIC_MODEL=gemini-3.5-flash-lite
@@ -89,7 +91,7 @@ npm run start:dev
 
 ```
 1. 크롤링       뉴스 기사 수집 (TechCrunch, The Verge 등 6개 소스)
-2. AI 스크립트  Gemini로 팟캐스트 대본 생성 (60초 timeout, 2회 재시도)
+2. AI 스크립트  Claude로 팟캐스트 대본 생성 (180초 timeout, 2회 재시도)
 3. DB 저장      PodcastEpisode 생성
 3.5 헤드라인    스크립트에서 가장 자극적인 토픽 → 클릭베이트 제목 + 부제 생성
 4. 카드뉴스     주제별 PNG 슬라이드 생성 (Puppeteer)
@@ -211,7 +213,9 @@ curl -X POST http://localhost:3000/card-news/test/$(
 | `DB_NAME` | `aipod_db` | DB 이름 |
 | `DB_SYNC` | `true` | TypeORM auto-sync (운영 시 `false`) |
 | `REDIS_URL` | `redis://localhost:6379` | Redis 연결 URL |
-| `MINDLOGIC_API_KEY` | — | Mindlogic API 키 (필수) |
+| `ANTHROPIC_API_KEY` | — | Claude API 키 (필수) |
+| `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | 사용할 Claude 모델 |
+| `MINDLOGIC_API_KEY` | — | Mindlogic API 키 (썸네일, 앱 기동 시 필수) |
 | `MINDLOGIC_BASE_URL` | — | Mindlogic 엔드포인트 |
 | `MINDLOGIC_MODEL` | `gemini-3.5-flash-lite` | 사용할 모델명 |
 | `GOOGLE_CLIENT_ID` | — | Google OAuth Web Client ID (필수) |

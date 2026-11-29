@@ -65,7 +65,7 @@ flowchart LR
   PG[("PostgreSQL")]
   RQ[("Redis · Bull")]
   Files[["audio · thumbnails"]]
-  AI["Gemini · Cloud TTS · Unsplash"]
+  AI["Claude · Gemini · Cloud TTS · Unsplash"]
 
   UI -- "JWT · ETag" --> API
   Cron --> Pipe
@@ -83,13 +83,13 @@ flowchart LR
 
 | 단계 | 하는 일 | 실패하면 |
 |---|---|---|
-| 1. 기사 수집 | Gemini Google Search grounding으로 기사 5~7개(목표)의 제목·요약·URL 수집 | API 오류 시 run 실패, 기사가 `MIN_ARTICLES`(기본 3) 미만이면 skip |
-| 2. 대본 생성 | 토픽 전환 마커가 들어간 내레이션 대본 생성 | 60초 timeout, 2회 시도 후 run 실패 |
+| 1. 기사 수집 | Claude web search로 기사 5~7개(목표)의 제목·요약·URL 수집 | API 오류 시 run 실패, 기사가 `MIN_ARTICLES`(기본 3) 미만이면 skip |
+| 2. 대본 생성 | 토픽 전환 마커가 들어간 내레이션 대본 생성 | 180초 timeout, 2회 시도 후 run 실패 |
 | 3. 저장 | 에피소드와 출처 저장 | run 실패 |
 | 4. 헤드라인 · 썸네일 | 헤드라인과 부제, AI 썸네일 이미지 생성 | 경고만 남기고 계속 |
 | 5. 카드뉴스 | 딥다이브 카드 4장을 JSON으로 생성, 표지 이미지 검색 | 경고만 남기고 계속 |
 | 6. TTS | Bull 큐에서 비동기 합성 → MP3 + `cues.json` | 경고, 실패 시점에 run에 기록 |
-| 7. 알림 | Discord로 성공 / 경고 결과 전송 (skip·실패 run은 알림 없음) | 경고만 남기고 계속 |
+| 7. 알림 | Discord로 성공 / 경고 결과 전송. 실패·기사 부족 skip·TTS 실패는 실패 단계를 붙여 따로 알림 | 경고만 남기고 계속 |
 
 ---
 
@@ -118,7 +118,7 @@ flowchart LR
 카드뉴스를 서버에서 PNG로 굽는 대신, 카드 내용을 JSON으로 저장하고 앱이 직접 그립니다.
 
 - 앱 테마와 화면 크기에 맞춰 렌더링되고, 일일 파이프라인에 headless Chromium 렌더링 단계가 필요 없습니다.
-- 팟캐스트 대본은 **주제 선택에만** 쓰고, 카드 본문은 Google Search grounding 결과로 씁니다. 같은 내용을 반복하지 않고 새 정보를 더하기 위해서입니다. 응답 JSON 파싱에 실패하면 grounding 없는 생성으로 대체합니다.
+- 팟캐스트 대본은 **주제 선택에만** 쓰고, 카드 본문은 Claude web search 결과로 씁니다. 같은 내용을 반복하지 않고 새 정보를 더하기 위해서입니다. 응답 JSON 파싱에 실패하면 grounding 없는 생성으로 대체합니다.
 - 외부 이미지는 표지 1장만 Unsplash에서 가져오고, URL 파라미터로 600px WebP를 요청해 전송량을 줄입니다.
 
 ### 4. 같은 데이터를 두 번 받지 않는다
@@ -155,7 +155,7 @@ flowchart LR
 | API | NestJS 11, TypeORM | 파이프라인 단계를 모듈 단위로 분리 |
 | Data | PostgreSQL 15 | 에피소드, 사용자, 실행 이력, 분석 이벤트 |
 | Queue | Redis 7, Bull | 수 분 걸리는 TTS를 요청 경로에서 분리 |
-| AI | Gemini (Google Search grounding), Google Cloud TTS Chirp 3 HD | 기사 수집·대본·카드뉴스, 한국어 음성 |
+| AI | Claude Sonnet 5.5 (web search), Gemini 이미지, Google Cloud TTS Chirp 3 HD | 기사 수집·대본·카드뉴스, 썸네일, 한국어 음성 |
 | Media | ffmpeg, Unsplash API | 오디오 인코딩, 카드뉴스 표지 이미지 |
 | Infra | Docker Compose, GitHub Actions, Docker Hub | 배포와 CI/CD |
 
@@ -179,8 +179,8 @@ npm run start:dev        # http://localhost:3000
 
 | 키 | 용도 |
 |---|---|
-| `GOOGLE_AI_STUDIO_API_KEY` | 기사 수집, 카드뉴스 grounding |
-| `MINDLOGIC_API_KEY` | 대본 · 헤드라인 · 썸네일 생성 (Gemini 게이트웨이) |
+| `ANTHROPIC_API_KEY` | 기사 수집(web search), 대본, 헤드라인, 카드뉴스 |
+| `MINDLOGIC_API_KEY` | 썸네일 생성 (Gemini 게이트웨이). 앱 기동 시에도 필요 |
 | `GOOGLE_CLOUD_TTS_API_KEY` | 음성 합성 |
 | `UNSPLASH_ACCESS_KEY` | 카드뉴스 표지 이미지 |
 | `GOOGLE_CLIENT_ID`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 로그인 |
