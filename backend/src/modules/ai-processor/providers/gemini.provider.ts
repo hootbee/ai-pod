@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { callClaude } from '../../../common/llm/claude';
 import type {
   AiProvider,
   BriefingArticle,
@@ -6,52 +7,11 @@ import type {
   ScriptSegment,
 } from '../interfaces/ai-provider.interface';
 
-interface GeminiResponse {
-  choices: Array<{
-    message: { content: string; role: string };
-  }>;
-}
-
 @Injectable()
 export class GeminiProvider implements AiProvider {
   private readonly logger = new Logger(GeminiProvider.name);
-  private readonly baseUrl: string;
-  private readonly apiKey: string;
-  private readonly model: string;
-
-  constructor() {
-    const apiKey = process.env.MINDLOGIC_API_KEY;
-    if (!apiKey) throw new Error('MINDLOGIC_API_KEY is not set');
-
-    this.apiKey = apiKey;
-    this.baseUrl =
-      process.env.MINDLOGIC_BASE_URL ??
-      'https://factchat-cloud.mindlogic.ai/v1/gateway/chat/completions/';
-    this.model = process.env.MINDLOGIC_MODEL ?? 'gemini-3.5-flash-lite';
-  }
-
   private async callApi(prompt: string): Promise<string> {
-    const response = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.model,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-
-    if (!response.ok) {
-      const errBody = await response.text();
-      throw new Error(`Mindlogic API 오류: ${response.status} - ${errBody}`);
-    }
-
-    const data = (await response.json()) as GeminiResponse;
-    const text = data.choices?.[0]?.message?.content;
-    if (!text) throw new Error('Mindlogic API 응답에 텍스트 없음');
-    return text.trim();
+    return (await callClaude(prompt)).text;
   }
 
   async generatePodcastScript(newsContent: string): Promise<PodcastScript> {
