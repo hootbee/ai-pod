@@ -52,7 +52,7 @@ Based on the news articles below, write a podcast script approximately 10 minute
 
 [Script Writing Rules]
 1. Opening (approx. 1 min): Greeting + mention ${todayKst} + introduce today's topics
-2. Main Briefing (2-3 min per news item): Deliver news → background explanation → significance analysis → smooth narration
+2. Main Briefing (2-3 min per news item, shorter if the article data is thin): Deliver news → background explanation → significance analysis → smooth narration
 3. Closing (approx. 1 min): Overall summary + preview of next episode
 4. Pacing: Use commas (,), periods (.), and ellipses (...) actively for natural speech rhythm. Where a longer pause is needed at a topic transition or before emphasis, insert SSML tags like <break time="500ms"/> (or 300ms, 800ms) directly between sentences.
 
@@ -63,7 +63,7 @@ Based on the news articles below, write a podcast script approximately 10 minute
 - No stage directions in parentheses: e.g., (pause), (music)
 - Natural conversational tone
 - Use only facts in [News Data]; do not invent details. If an article is thin, keep that segment short instead of padding it.
-- Never talk about sources, links, verification, or what you could or could not confirm (e.g., "본문은 확인하지 못했습니다", "요약 페이지에 근거한"). Listeners only hear the news.
+- Never mention links, verification, or what you could or could not confirm (e.g., "본문은 확인하지 못했습니다", "요약 페이지에 근거한"). Naming the outlet (e.g., "테크크런치에 따르면") is fine.
 
 IMPORTANT: Write ALL output in Korean.
 
