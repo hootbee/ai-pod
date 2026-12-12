@@ -10,7 +10,7 @@ AI 기반 IT 팟캐스트 자동 생성 백엔드 서버입니다.
 - **Runtime**: Node.js + NestJS (TypeScript)
 - **DB**: PostgreSQL 15
 - **Cache**: Redis 7 (BullMQ 큐)
-- **AI**: Claude Sonnet 5.5 (기사 검색, 스크립트, 카드뉴스, 헤드라인), Gemini 이미지 (썸네일)
+- **AI**: Claude Sonnet 5.5 (기사 검색, 스크립트, 카드뉴스, 헤드라인, 썸네일 SVG)
 - **TTS**: Google Cloud Text-to-Speech Chirp 3 HD API
 - **카드뉴스 렌더링**: Puppeteer (HTML → 1080×1080 PNG)
 - **이미지 검색**: Unsplash API
@@ -46,10 +46,6 @@ DB_NAME=aipod_db
 
 # AI
 ANTHROPIC_API_KEY=your_anthropic_api_key
-# Mindlogic / Gemini (썸네일 이미지, 앱 기동 시 필요)
-MINDLOGIC_API_KEY=your_mindlogic_api_key
-MINDLOGIC_BASE_URL=https://factchat-cloud.mindlogic.ai/v1/api/google/models/generate-content
-MINDLOGIC_MODEL=gemini-3.5-flash-lite
 
 # Google OAuth (로그인 검증용)
 GOOGLE_CLIENT_ID=711427859481-ishgmphcatvfecfio6pqat1tfnbc7rl7.apps.googleusercontent.com
@@ -215,9 +211,6 @@ curl -X POST http://localhost:3000/card-news/test/$(
 | `REDIS_URL` | `redis://localhost:6379` | Redis 연결 URL |
 | `ANTHROPIC_API_KEY` | — | Claude API 키 (필수) |
 | `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | 사용할 Claude 모델 |
-| `MINDLOGIC_API_KEY` | — | Mindlogic API 키 (썸네일, 앱 기동 시 필수) |
-| `MINDLOGIC_BASE_URL` | — | Mindlogic 엔드포인트 |
-| `MINDLOGIC_MODEL` | `gemini-3.5-flash-lite` | 사용할 모델명 |
 | `GOOGLE_CLIENT_ID` | — | Google OAuth Web Client ID (필수) |
 | `GOOGLE_IOS_CLIENT_ID` | — | iOS Client ID (iOS 앱 지원 시) |
 | `GOOGLE_CLOUD_TTS_API_KEY` | — | Google Cloud TTS API 키 (필수) |

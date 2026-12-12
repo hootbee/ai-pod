@@ -1,68 +1,43 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { IThumbnailPromptService } from './interfaces/thumbnail-prompt.service.interface';
-
-interface TextResponse {
-  choices: Array<{
-    message: { content: string; role: string };
-  }>;
-}
+import { callClaude } from '../../common/llm/claude';
 
 /**
- * 책임: 헤드라인 + 부제 → 이미지 생성 프롬프트 텍스트 생성 (SRP)
- * LLM으로 템플릿의 [오브젝트], [상황], [아이콘], [색상] 채워넣기
+ * 책임: 헤드라인 + 부제 → 썸네일 SVG 마크업 생성 (SRP)
+ * Claude는 이미지를 생성하지 못하므로 SVG를 쓰게 하고, 렌더링은 ThumbnailGeneratorService가 맡는다.
  */
 @Injectable()
 export class ThumbnailPromptService implements IThumbnailPromptService {
   private readonly logger = new Logger(ThumbnailPromptService.name);
-  private readonly apiKey: string;
-  private readonly baseUrl: string;
-  private readonly modelName: string;
-
-  constructor() {
-    const apiKey = process.env.MINDLOGIC_API_KEY;
-    if (!apiKey) throw new Error('MINDLOGIC_API_KEY is not set');
-    this.apiKey = apiKey;
-    this.baseUrl =
-      process.env.MINDLOGIC_BASE_URL ??
-      'https://factchat-cloud.mindlogic.ai/v1/gateway/chat/completions/';
-    this.modelName = process.env.MINDLOGIC_MODEL ?? 'gemini-3.5-flash-lite';
-  }
 
   async buildPrompt(headline: string, subtitle: string): Promise<string> {
-    const systemPrompt = `
-You are an expert at writing image generation prompts for tech podcast thumbnails.
-Read the podcast headline and subtitle below, then fill in the bracketed placeholders in the image generation prompt template.
+    const prompt = `
+You are an illustrator who draws tech podcast thumbnails as hand-written SVG.
+Read the podcast headline and subtitle below and draw one thumbnail that symbolizes the topic.
 
 Headline: ${headline}
 Subtitle: ${subtitle}
 
-Fill in each [placeholder] in the template below and return ONLY the completed prompt string (no explanation):
+[Style]
+- Square 1024x1024 canvas: <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+- Clean isometric / stylized 3D illustration: one central object that symbolizes the headline,
+  2~3 floating symbolic icons around it, depth from gradients and soft shadows, neon glow accents.
+- Dark radial-gradient background with a clean 2-color palette chosen for the topic.
+- Strictly NO TEXT: no letters, numbers, words or logos anywhere.
 
-A vibrant, strictly NO TEXT podcast thumbnail for a tech news channel in a clean, stylized 3D render style. Soft, bright studio lighting. The central scene is [main object: item/character symbolizing the headline, in English]. It displays [scene description: dynamic and engaging situation, in English]. Floating [2~3 symbolic icons related to the topic, comma-separated in English] are around it. Whimsical, puzzling, and curious atmosphere. Clean [2 main colors in English, e.g. deep blue and electric yellow] color palette with high clarity. 8k resolution, detailed textures, Unreal Engine 5 render, sharp focus. Aspect ratio 1:1.
+[Technical rules]
+- Use only SVG shapes, paths, gradients, patterns and filters (feGaussianBlur, feMerge, etc.).
+- No <script>, no <foreignObject>, no <image>, no external URLs or fonts.
+- Respond with ONLY the SVG markup, starting with <svg and ending with </svg>.
 `.trim();
 
-    const response = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.modelName,
-        messages: [{ role: 'user', content: systemPrompt }],
-      }),
-    });
+    const { text } = await callClaude(prompt);
+    const start = text.indexOf('<svg');
+    const end = text.lastIndexOf('</svg>');
+    if (start === -1 || end === -1) throw new Error('썸네일 SVG 응답에 <svg> 요소 없음');
 
-    if (!response.ok) {
-      const err = await response.text();
-      throw new Error(`Mindlogic 텍스트 API 오류: ${response.status} - ${err}`);
-    }
-
-    const data = (await response.json()) as TextResponse;
-    const prompt = data.choices?.[0]?.message?.content?.trim();
-    if (!prompt) throw new Error('프롬프트 생성 응답 없음');
-
-    this.logger.log(`[Prompt] 생성 완료: ${prompt.slice(0, 80)}...`);
-    return prompt;
+    const svg = text.slice(start, end + '</svg>'.length);
+    this.logger.log(`[Prompt] SVG 생성 완료 (${svg.length}자)`);
+    return svg;
   }
 }

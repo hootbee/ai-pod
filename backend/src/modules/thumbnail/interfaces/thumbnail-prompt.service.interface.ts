@@ -1,7 +1,7 @@
 export interface IThumbnailPromptService {
   /**
-   * 헤드라인 + 부제를 받아 이미지 생성용 영문 프롬프트를 반환
-   * (LLM으로 [오브젝트], [상황], [아이콘], [색상] 채워넣기)
+   * 헤드라인 + 부제를 받아 썸네일 SVG 마크업을 반환
+   * (DB의 prompt 컬럼에 그대로 저장된다)
    */
   buildPrompt(headline: string, subtitle: string): Promise<string>;
 }

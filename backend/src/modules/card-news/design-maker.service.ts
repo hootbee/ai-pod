@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { CardSlide, DeepDiveCard } from './interfaces/director.service.interface';
 import type { IDesignMakerService } from './interfaces/design-maker.service.interface';
 import { CARD_NEWS_HEIGHT, CARD_NEWS_WIDTH } from './card-news.constants';
@@ -7,15 +6,6 @@ import { CARD_NEWS_HEIGHT, CARD_NEWS_WIDTH } from './card-news.constants';
 @Injectable()
 export class DesignMakerService implements IDesignMakerService {
   private readonly logger = new Logger(DesignMakerService.name);
-  private readonly model;
-
-  constructor() {
-    const apiKey = process.env.MINDLOGIC_API_KEY;
-    if (!apiKey) throw new Error('MINDLOGIC_API_KEY is not set');
-
-    const genAi = new GoogleGenerativeAI(apiKey);
-    this.model = genAi.getGenerativeModel({ model: 'gemini-3-flash-preview' });
-  }
 
   async generateHtml(slide: CardSlide, theme: 'dark' | 'light', imageUrl?: string | null): Promise<string> {
     const bg = theme === 'dark' ? '#0f0f1a' : '#FAFAF7';

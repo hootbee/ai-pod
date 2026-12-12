@@ -65,7 +65,7 @@ flowchart LR
   PG[("PostgreSQL")]
   RQ[("Redis · Bull")]
   Files[["audio · thumbnails"]]
-  AI["Claude · Gemini · Cloud TTS · Unsplash"]
+  AI["Claude · Cloud TTS · Unsplash"]
 
   UI -- "JWT · ETag" --> API
   Cron --> Pipe
@@ -86,7 +86,7 @@ flowchart LR
 | 1. 기사 수집 | Claude web search로 기사 5~7개(목표)의 제목·요약·URL 수집 | API 오류 시 run 실패, 기사가 `MIN_ARTICLES`(기본 3) 미만이면 skip |
 | 2. 대본 생성 | 토픽 전환 마커가 들어간 내레이션 대본 생성 | 180초 timeout, 2회 시도 후 run 실패 |
 | 3. 저장 | 에피소드와 출처 저장 | run 실패 |
-| 4. 헤드라인 · 썸네일 | 헤드라인과 부제, AI 썸네일 이미지 생성 | 경고만 남기고 계속 |
+| 4. 헤드라인 · 썸네일 | 헤드라인과 부제 생성, Claude가 쓴 SVG를 Puppeteer로 PNG 렌더링 | 경고만 남기고 계속 |
 | 5. 카드뉴스 | 딥다이브 카드 4장을 JSON으로 생성, 표지 이미지 검색 | 경고만 남기고 계속 |
 | 6. TTS | Bull 큐에서 비동기 합성 → MP3 + `cues.json` | 경고, 실패 시점에 run에 기록 |
 | 7. 알림 | Discord로 성공 / 경고 결과 전송. 실패·기사 부족 skip·TTS 실패는 실패 단계를 붙여 따로 알림 | 경고만 남기고 계속 |
@@ -155,7 +155,7 @@ flowchart LR
 | API | NestJS 11, TypeORM | 파이프라인 단계를 모듈 단위로 분리 |
 | Data | PostgreSQL 15 | 에피소드, 사용자, 실행 이력, 분석 이벤트 |
 | Queue | Redis 7, Bull | 수 분 걸리는 TTS를 요청 경로에서 분리 |
-| AI | Claude Sonnet 5.5 (web search), Gemini 이미지, Google Cloud TTS Chirp 3 HD | 기사 수집·대본·카드뉴스, 썸네일, 한국어 음성 |
+| AI | Claude Sonnet 5.5 (web search), Google Cloud TTS Chirp 3 HD | 기사 수집·대본·카드뉴스·썸네일, 한국어 음성 |
 | Media | ffmpeg, Unsplash API | 오디오 인코딩, 카드뉴스 표지 이미지 |
 | Infra | Docker Compose, GitHub Actions, Docker Hub | 배포와 CI/CD |
 
@@ -175,12 +175,11 @@ npm install
 npm run start:dev        # http://localhost:3000
 ```
 
-`.env`에 다음 키를 추가하거나 채웁니다. `MINDLOGIC_API_KEY`, `GOOGLE_CLOUD_TTS_API_KEY`, `UNSPLASH_ACCESS_KEY`는 `.env.example`에 없으므로 직접 추가합니다.
+`.env`에 다음 키를 추가하거나 채웁니다. `GOOGLE_CLOUD_TTS_API_KEY`, `UNSPLASH_ACCESS_KEY`는 `.env.example`에 없으므로 직접 추가합니다.
 
 | 키 | 용도 |
 |---|---|
-| `ANTHROPIC_API_KEY` | 기사 수집(web search), 대본, 헤드라인, 카드뉴스 |
-| `MINDLOGIC_API_KEY` | 썸네일 생성 (Gemini 게이트웨이). 앱 기동 시에도 필요 |
+| `ANTHROPIC_API_KEY` | 기사 수집(web search), 대본, 헤드라인, 카드뉴스, 썸네일 SVG |
 | `GOOGLE_CLOUD_TTS_API_KEY` | 음성 합성 |
 | `UNSPLASH_ACCESS_KEY` | 카드뉴스 표지 이미지 |
 | `GOOGLE_CLIENT_ID`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 로그인 |
