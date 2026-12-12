@@ -35,7 +35,7 @@ LINK: <기사 URL>
 SUMMARY: <핵심 내용 요약 3~5문장 (한국어)>
 ARTICLE_END`;
 
-    const { text, sources } = await callClaude(prompt, { webSearchMaxUses: 5 });
+    const { text, sources } = await callClaude(prompt, { webSearchMaxUses: 8 });
     this.logger.log(`[Grounding] 검색 완료 — 결과 ${sources.length}개, 텍스트 ${text.length}자`);
 
     return this.parseArticles(text, sources);

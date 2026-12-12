@@ -42,8 +42,9 @@ export async function callClaude(
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'low' },
+      // 20260209(dynamic filtering)는 결과 확인용 code execution에 검색 한도를 써 버려 기사 0건이 나왔다.
       tools: options.webSearchMaxUses
-        ? [{ type: 'web_search_20260209', name: 'web_search', max_uses: options.webSearchMaxUses }]
+        ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: options.webSearchMaxUses }]
         : undefined,
       messages,
     });

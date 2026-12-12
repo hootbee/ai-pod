@@ -37,7 +37,7 @@ describe('callClaude', () => {
     });
     expect(create).toHaveBeenCalledTimes(2);
     const [first] = create.mock.calls[0] as [{ tools: unknown[]; fallbacks: string }];
-    expect(first.tools).toEqual([{ type: 'web_search_20260209', name: 'web_search', max_uses: 5 }]);
+    expect(first.tools).toEqual([{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }]);
     expect(first.fallbacks).toBe('default');
   });
 
