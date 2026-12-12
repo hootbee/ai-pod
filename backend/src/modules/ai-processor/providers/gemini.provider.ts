@@ -62,6 +62,8 @@ Based on the news articles below, write a podcast script approximately 10 minute
 - Pure spoken script (no emojis, special symbols, or markdown)
 - No stage directions in parentheses: e.g., (pause), (music)
 - Natural conversational tone
+- Use only facts in [News Data]; do not invent details. If an article is thin, keep that segment short instead of padding it.
+- Never talk about sources, links, verification, or what you could or could not confirm (e.g., "본문은 확인하지 못했습니다", "요약 페이지에 근거한"). Listeners only hear the news.
 
 IMPORTANT: Write ALL output in Korean.
 

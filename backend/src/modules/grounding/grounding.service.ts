@@ -25,6 +25,8 @@ export class GroundingService {
 - 발행일: 오늘 또는 어제 (${dateKst})
 - 선호 출처: TechCrunch, The Verge, Ars Technica, WIRED, VentureBeat, MIT Technology Review
 - 주제: AI, 반도체, 빅테크, 스타트업 펀딩, 사이버보안
+- LINK는 카테고리·홈·모음 페이지가 아닌 개별 기사 URL. 개별 URL을 못 찾은 기사는 빼고 다른 기사로 채운다.
+- SUMMARY는 검색 결과에 나온 사실(누가, 무엇을, 수치, 이유)만으로 쓴다. 추측, 지어낸 내용, 확인 여부나 검색 과정에 대한 언급은 쓰지 않는다.
 
 각 기사를 아래 형식으로 정확히 출력해줘. 형식 외 다른 텍스트 없이:
 
