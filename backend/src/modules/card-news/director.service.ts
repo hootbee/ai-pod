@@ -1,32 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { callClaude, extractJsonObject } from '../../common/llm/claude';
 import type {
   CardNewsScript,
   DeepDiveScript,
   IDirectorService,
 } from './interfaces/director.service.interface';
 
-interface GeminiResponse {
-  choices: Array<{
-    message: { content: string; role: string };
-  }>;
-}
-
 @Injectable()
 export class DirectorService implements IDirectorService {
   private readonly logger = new Logger(DirectorService.name);
-  private readonly apiKey: string;
-  private readonly baseUrl: string;
-  private readonly modelName: string;
-
-  constructor() {
-    const apiKey = process.env.MINDLOGIC_API_KEY;
-    if (!apiKey) throw new Error('MINDLOGIC_API_KEY is not set');
-    
-    this.apiKey = apiKey;
-    this.baseUrl = process.env.MINDLOGIC_BASE_URL ?? 'https://factchat-cloud.mindlogic.ai/v1/gateway/chat/completions/';
-    this.modelName = process.env.MINDLOGIC_MODEL ?? 'gemini-3.5-flash-lite';
-  }
 
   async analyze(script: string): Promise<CardNewsScript> {
     const today = new Date().toLocaleDateString('ko-KR', {
@@ -113,30 +95,10 @@ Respond ONLY in the following JSON format (no markdown):
 ${script.slice(0, 3000)}
 `.trim();
 
-    const response = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.modelName,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-
-    if (!response.ok) {
-      const errBody = await response.text();
-      throw new Error(`Mindlogic API 오류: ${response.status} - ${errBody}`);
-    }
-
-    const data = (await response.json()) as GeminiResponse;
-    const text = data.choices?.[0]?.message?.content;
-    if (!text) throw new Error('Mindlogic API 응답에 텍스트 없음');
-
+    const { text } = await callClaude(prompt);
 
     try {
-      const cleaned = text.replace(/```json?|```/g, '').trim();
+      const cleaned = extractJsonObject(text);
       return JSON.parse(cleaned) as CardNewsScript;
     } catch {
       this.logger.warn('Director 응답 파싱 실패, 기본값 사용');
@@ -236,29 +198,10 @@ Respond ONLY in the following JSON format (no markdown):
 ${script.slice(0, 3000)}
 `.trim();
 
-    const response = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.modelName,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-
-    if (!response.ok) {
-      const errBody = await response.text();
-      throw new Error(`Mindlogic API 오류 (딥다이브): ${response.status} - ${errBody}`);
-    }
-
-    const data = (await response.json()) as GeminiResponse;
-    const text = data.choices?.[0]?.message?.content;
-    if (!text) throw new Error('Mindlogic API 응답에 텍스트 없음 (딥다이브)');
+    const { text } = await callClaude(prompt);
 
     try {
-      const cleaned = text.replace(/```json?|```/g, '').trim();
+      const cleaned = extractJsonObject(text);
       return JSON.parse(cleaned) as DeepDiveScript;
     } catch {
       this.logger.warn('DeepDive Director 응답 파싱 실패, 기본값 사용');
@@ -276,31 +219,17 @@ ${script.slice(0, 3000)}
     }
   }
 
-  /**
-   * Google Search 그라운딩을 활용해 주제를 실시간 웹 정보로 심층 분석.
-   * gemini-3-flash-preview + googleSearch tool → 1회 요청으로 최신 트렌드 반영.
-   * GOOGLE_AI_API_KEY 우선, 없으면 MINDLOGIC_API_KEY 사용.
-   */
+  /** 웹 검색으로 주제를 실시간 정보 기반으로 심층 분석한다. */
   async analyzeDeepDiveGrounded(script: string): Promise<DeepDiveScript> {
-    const apiKey = process.env.GOOGLE_AI_STUDIO_API_KEY ?? process.env.GOOGLE_AI_API_KEY ?? this.apiKey;
-    const modelName = process.env.GROUNDING_MODEL ?? 'gemini-3-flash-preview';
-
-    const genAi = new GoogleGenerativeAI(apiKey);
-    const model = genAi.getGenerativeModel({
-      model: modelName,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      tools: [{ googleSearch: {} } as any],
-    });
-
     const prompt = `
 You are the chief editor of an IT tech media company.
 Read the podcast script below and choose the single most impactful topic.
-Then use Google Search to find the latest information, figures, expert opinions, and trends on that topic,
+Then use web search to find the latest information, figures, expert opinions, and trends on that topic,
 and write a 4-card deep-dive card news based on the search results — in JSON format only.
 
 [Core Principles]
 - Use the script only to identify the topic
-- All card content MUST be based on the latest web information from Google Search
+- All card content MUST be based on the latest web information from web search
 - Include specific figures, dates, names, and company names as much as possible
 - Be concrete enough that readers feel they are learning something new
 
@@ -342,15 +271,14 @@ IMPORTANT: Write ALL Korean text fields (title, subtitle, body, topicTitle) in K
 ${script.slice(0, 2000)}
 `.trim();
 
-    this.logger.log(`[GROUNDED] Google Search 그라운딩 딥다이브 분석 시작 (model: ${modelName})`);
+    this.logger.log('[GROUNDED] 웹 검색 딥다이브 분석 시작');
 
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
+    const { text } = await callClaude(prompt, { webSearchMaxUses: 5 });
 
     this.logger.log(`[GROUNDED] 그라운딩 응답 수신 (${text.length}자)`);
 
     try {
-      const cleaned = text.replace(/```json?|```/g, '').trim();
+      const cleaned = extractJsonObject(text);
       const parsed = JSON.parse(cleaned) as DeepDiveScript;
       this.logger.log(`[GROUNDED] 파싱 성공: 주제="${parsed.topicTitle}", 카드 ${parsed.cards?.length ?? 0}장`);
       return parsed;

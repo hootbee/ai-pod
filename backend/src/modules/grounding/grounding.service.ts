@@ -1,21 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { BriefingArticle } from '../ai-processor/interfaces/ai-provider.interface';
-
-interface GroundingChunk {
-  web?: { uri: string; title: string };
-}
-
-interface GroundingCandidate {
-  content: { parts: Array<{ text: string }>; role: string };
-  groundingMetadata?: {
-    groundingChunks?: GroundingChunk[];
-    webSearchQueries?: string[];
-  };
-}
-
-interface GroundingResponse {
-  candidates: GroundingCandidate[];
-}
+import { callClaude, type ClaudeSource } from '../../common/llm/claude';
 
 export interface GroundingResult {
   articles: BriefingArticle[];
@@ -25,18 +10,6 @@ export interface GroundingResult {
 @Injectable()
 export class GroundingService {
   private readonly logger = new Logger(GroundingService.name);
-  private readonly apiKey: string;
-  private readonly model: string;
-  private readonly baseUrl: string;
-
-  constructor() {
-    const apiKey = process.env.GOOGLE_AI_STUDIO_API_KEY;
-    if (!apiKey) throw new Error('GOOGLE_AI_STUDIO_API_KEY is not set');
-
-    this.apiKey = apiKey;
-    this.model = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
-    this.baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
-  }
 
   async fetchLatestTechArticles(): Promise<GroundingResult> {
     const dateKst = new Date().toLocaleDateString('ko-KR', {
@@ -46,7 +19,7 @@ export class GroundingService {
       day: 'numeric',
     });
 
-    const prompt = `오늘(${dateKst}) 기준 최신 IT/테크 뉴스를 Google 검색으로 찾아서 가장 중요한 기사 5~7개를 선별해줘.
+    const prompt = `오늘(${dateKst}) 기준 최신 IT/테크 뉴스를 웹 검색으로 찾아서 가장 중요한 기사 5~7개를 선별해줘.
 
 선별 기준:
 - 발행일: 오늘 또는 어제 (${dateKst})
@@ -62,42 +35,20 @@ LINK: <기사 URL>
 SUMMARY: <핵심 내용 요약 3~5문장 (한국어)>
 ARTICLE_END`;
 
-    const response = await fetch(`${this.baseUrl}?key=${this.apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        tools: [{ google_search: {} }],
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      }),
-    });
+    const { text, sources } = await callClaude(prompt, { webSearchMaxUses: 5 });
+    this.logger.log(`[Grounding] 검색 완료 — 결과 ${sources.length}개, 텍스트 ${text.length}자`);
 
-    if (!response.ok) {
-      const errBody = await response.text();
-      throw new Error(`Gemini Grounding API 오류: ${response.status} - ${errBody}`);
-    }
-
-    const data = (await response.json()) as GroundingResponse;
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('Gemini Grounding 응답에 텍스트 없음');
-
-    const groundingChunks = data.candidates[0].groundingMetadata?.groundingChunks ?? [];
-    this.logger.log(
-      `[Grounding] 검색 완료 — 청크 ${groundingChunks.length}개, 텍스트 ${text.length}자`,
-    );
-
-    return this.parseArticles(text, groundingChunks);
+    return this.parseArticles(text, sources);
   }
 
-  private parseArticles(text: string, chunks: GroundingChunk[]): GroundingResult {
+  private parseArticles(text: string, searchResults: ClaudeSource[]): GroundingResult {
     const articles: BriefingArticle[] = [];
     const sources: Array<{ title: string; source: string; link: string }> = [];
 
-    // groundingChunks에서 URL 맵 구성 (title → uri)
+    // 검색 결과에서 URL 맵 구성 (title → url)
     const chunkUriMap = new Map<string, string>();
-    for (const chunk of chunks) {
-      if (chunk.web?.title && chunk.web.uri) {
-        chunkUriMap.set(chunk.web.title.toLowerCase(), chunk.web.uri);
-      }
+    for (const result of searchResults) {
+      if (result.title && result.url) chunkUriMap.set(result.title.toLowerCase(), result.url);
     }
 
     const blocks = text.split('ARTICLE_START').slice(1);

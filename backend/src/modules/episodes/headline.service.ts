@@ -2,12 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PodcastEpisode } from './entities/podcast-episode.entity';
-
-interface HeadlineResponse {
-  choices: Array<{
-    message: { content: string; role: string };
-  }>;
-}
+import { callClaude, extractJsonObject } from '../../common/llm/claude';
 
 interface HeadlineResult {
   headline: string;
@@ -17,22 +12,10 @@ interface HeadlineResult {
 @Injectable()
 export class HeadlineService {
   private readonly logger = new Logger(HeadlineService.name);
-  private readonly apiKey: string;
-  private readonly baseUrl: string;
-  private readonly modelName: string;
-
   constructor(
     @InjectRepository(PodcastEpisode)
     private readonly episodesRepository: Repository<PodcastEpisode>,
-  ) {
-    const apiKey = process.env.MINDLOGIC_API_KEY;
-    if (!apiKey) throw new Error('MINDLOGIC_API_KEY is not set');
-    this.apiKey = apiKey;
-    this.baseUrl =
-      process.env.MINDLOGIC_BASE_URL ??
-      'https://factchat-cloud.mindlogic.ai/v1/gateway/chat/completions/';
-    this.modelName = process.env.MINDLOGIC_MODEL ?? 'gemini-3.5-flash-lite';
-  }
+  ) {}
 
   /**
    * 에피소드 스크립트에서 가장 충격적인 토픽을 골라
@@ -73,28 +56,8 @@ Respond ONLY in the following JSON format (no markdown):
 ${script.slice(0, 3000)}
 `.trim();
 
-    const response = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.modelName,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-
-    if (!response.ok) {
-      const err = await response.text();
-      throw new Error(`Mindlogic API 오류: ${response.status} - ${err}`);
-    }
-
-    const data = (await response.json()) as HeadlineResponse;
-    const text = data.choices?.[0]?.message?.content;
-    if (!text) throw new Error('Mindlogic API 응답에 텍스트 없음');
-
-    const cleaned = text.replace(/```json?|```/g, '').trim();
+    const { text } = await callClaude(prompt);
+    const cleaned = extractJsonObject(text);
     return JSON.parse(cleaned) as HeadlineResult;
   }
 }

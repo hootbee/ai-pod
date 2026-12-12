@@ -254,7 +254,7 @@ export class CardNewsService {
       throw new NotFoundException('에피소드 또는 대본을 찾을 수 없습니다');
     }
 
-    this.logger.log(`[DEEP-DIVE] Google Search 그라운딩 분석 시작: episodeId=${episodeId}`);
+    this.logger.log(`[DEEP-DIVE] 웹 검색 분석 시작: episodeId=${episodeId}`);
     const deepDiveScript = await this.directorService.analyzeDeepDiveGrounded(episode.script);
     this.logger.log(`[DEEP-DIVE] 주제: "${deepDiveScript.topicTitle}", 카드 ${deepDiveScript.cards.length}장`);
 
