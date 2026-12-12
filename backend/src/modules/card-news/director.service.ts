@@ -273,7 +273,7 @@ ${script.slice(0, 2000)}
 
     this.logger.log('[GROUNDED] 웹 검색 딥다이브 분석 시작');
 
-    const { text } = await callClaude(prompt, { webSearchMaxUses: 5 });
+    const { text } = await callClaude(prompt, { webSearchMaxUses: 8 });
 
     this.logger.log(`[GROUNDED] 그라운딩 응답 수신 (${text.length}자)`);
 
