@@ -17,6 +17,8 @@ export class RendererService implements IRendererService {
 
     const browser = await puppeteer.launch({
       headless: true,
+      // 운영 서버(RAM 1GB)는 첫 실행에 30초(기본 제한)를 넘기기도 한다.
+      timeout: 120_000,
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
     });
 
