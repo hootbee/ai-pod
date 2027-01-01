@@ -20,6 +20,9 @@ const SLOTS: Record<CommuteSlot, { topic: string; label: string; fallbackBody: s
   },
 };
 
+// 휴대폰이 썸네일을 직접 내려받으므로 외부에서 열리는 주소여야 한다.
+const DEFAULT_PUBLIC_BASE_URL = 'http://168.138.214.118:3000';
+
 @Injectable()
 export class CommutePushService {
   private readonly logger = new Logger(CommutePushService.name);
@@ -55,6 +58,7 @@ export class CommutePushService {
         return;
       }
 
+      const image = await this.findThumbnailUrl(episode.id);
       const account = this.parseServiceAccount(encodedKey);
       const client = new JWT({
         email: account.client_email,
@@ -78,7 +82,7 @@ export class CommutePushService {
               // 전원이 꺼져 있던 휴대폰에 몇 시간 뒤늦게 도착하지 않게 한다.
               ttl: '10800s',
               // 퇴근길 알림은 아직 남아 있는 출근길 알림을 대체한다.
-              notification: { channel_id: 'commute', tag: 'commute' },
+              notification: { channel_id: 'commute', tag: 'commute', ...(image && { image }) },
             },
           },
         },
@@ -91,6 +95,18 @@ export class CommutePushService {
       await this.notifier.send(
         `❌ [${this.notifier.today()}] AiPod ${label} 푸시 실패: ${message}`,
       );
+    }
+  }
+
+  /** 썸네일은 부가 요소라 조회에 실패해도 글자만으로 보낸다. */
+  private async findThumbnailUrl(episodeId: string): Promise<string | null> {
+    try {
+      const { thumbnailPath } = await this.episodesService.findOne(episodeId);
+      if (!thumbnailPath) return null;
+      return new URL(thumbnailPath, process.env.PUBLIC_BASE_URL || DEFAULT_PUBLIC_BASE_URL).href;
+    } catch (err) {
+      this.logger.warn(`[Push] 썸네일 조회 실패 → 이미지 없이 전송: ${String(err)}`);
+      return null;
     }
   }
 
