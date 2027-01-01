@@ -134,6 +134,9 @@ void main() {
   });
 
   testWidgets('실패를 안내하고 다시 시도할 수 있다', (tester) async {
+    // 기본 테스트 화면(높이 600)에서는 SnackBar가 회원탈퇴 항목을 가린다.
+    tester.view.physicalSize = const Size(1200, 2700);
+    addTearDown(tester.view.resetPhysicalSize);
     var deleteCalls = 0;
     var deletedCalls = 0;
     await tester.pumpWidget(

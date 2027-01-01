@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart' show Options;
 import 'package:flutter/material.dart';
 import '../../core/app_config.dart';
+import '../../services/commute_push_service.dart';
 import '../../services/network_cache_service.dart';
 import '../../shared/models/episode_source.dart';
 import '../../shared/models/user_profile.dart';
@@ -86,6 +87,7 @@ class _MainScreenState extends State<MainScreen>
     );
     _loadEpisodes();
     _loadUserProfile();
+    CommutePushService.instance.syncOnLaunch();
   }
 
   Future<void> _loadUserProfile() async {
@@ -113,6 +115,7 @@ class _MainScreenState extends State<MainScreen>
   }
 
   Future<void> _onAccountDeleted() async {
+    await CommutePushService.instance.reset();
     await AudioHandler.instance.clearSession();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

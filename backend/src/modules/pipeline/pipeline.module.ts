@@ -15,6 +15,7 @@ import { PipelineRunStep } from './entities/pipeline-run-step.entity';
 import { PipelineRunService } from './pipeline-run.service';
 import { PipelineRunController } from './pipeline-run.controller';
 import { PipelineNotifier } from './pipeline-notifier.service';
+import { CommutePushService } from './commute-push.service';
 
 @Module({
   imports: [
@@ -28,7 +29,13 @@ import { PipelineNotifier } from './pipeline-notifier.service';
     TypeOrmModule.forFeature([PipelineRun, PipelineRunStep]),
   ],
   controllers: [PipelineController, PipelineRunController],
-  providers: [PipelineService, PipelineScheduler, PipelineRunService, PipelineNotifier],
+  providers: [
+    PipelineService,
+    PipelineScheduler,
+    PipelineRunService,
+    PipelineNotifier,
+    CommutePushService,
+  ],
   exports: [PipelineRunService, PipelineNotifier],
 })
 export class PipelineModule {}
