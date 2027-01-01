@@ -9,6 +9,7 @@ const serviceAccount = Buffer.from(
 
 describe('CommutePushService', () => {
   const originalKey = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+  const originalBaseUrl = process.env.PUBLIC_BASE_URL;
   const findTodayEpisode = jest.fn();
   const findOne = jest.fn();
   const notify = jest.fn();
@@ -17,6 +18,7 @@ describe('CommutePushService', () => {
 
   beforeEach(() => {
     process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 = serviceAccount;
+    delete process.env.PUBLIC_BASE_URL;
     findTodayEpisode.mockReset().mockResolvedValue({
       id: 'ep-1',
       title: '제목',
@@ -37,6 +39,8 @@ describe('CommutePushService', () => {
     request.mockRestore();
     if (originalKey === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
     else process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 = originalKey;
+    if (originalBaseUrl === undefined) delete process.env.PUBLIC_BASE_URL;
+    else process.env.PUBLIC_BASE_URL = originalBaseUrl;
   });
 
   it.each([
@@ -67,6 +71,11 @@ describe('CommutePushService', () => {
   it('썸네일을 공개 주소로 함께 보낸다', async () => {
     await service.sendMorning();
     expect(sentImage()).toMatchObject({ image: 'http://168.138.214.118:3000/thumbnails/a.png' });
+
+    request.mockClear();
+    process.env.PUBLIC_BASE_URL = 'https://example.com';
+    await service.sendMorning();
+    expect(sentImage()).toMatchObject({ image: 'https://example.com/thumbnails/a.png' });
   });
 
   it.each([
