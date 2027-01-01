@@ -58,6 +58,7 @@ UNSPLASH_ACCESS_KEY=your_unsplash_key
 
 # 알림 (선택)
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+FIREBASE_SERVICE_ACCOUNT_BASE64=
 
 # 파이프라인 설정
 MIN_ARTICLES=3
@@ -218,6 +219,7 @@ curl -X POST http://localhost:3000/card-news/test/$(
 | `CARD_NEWS_OUTPUT_DIR` | `./card-news-images` | 카드뉴스 PNG 저장 경로 |
 | `AUDIO_OUTPUT_DIR` | `./audio-files` | 오디오 파일 저장 경로 |
 | `DISCORD_WEBHOOK_URL` | — | Discord 알림 웹훅 URL (선택) |
+| `FIREBASE_SERVICE_ACCOUNT_BASE64` | — | 출퇴근길 푸시(평일 08:00·18:30 KST)용 Firebase 서비스 계정 JSON의 base64 한 줄 (선택, 비우면 전송 안 함) |
 | `MIN_ARTICLES` | `3` | 파이프라인 실행 최소 기사 수 |
 | `JWT_SECRET` | — | JWT 서명 키 (필수) |
 | `JWT_ACCESS_EXPIRES_IN` | `3600` | Access Token 만료 (초) |

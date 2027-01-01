@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../services/commute_push_service.dart';
 import '../../shared/theme/app_theme_controller.dart';
 import '../auth/auth_service.dart';
 
@@ -26,6 +27,47 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isAccountDeletionDialogOpen = false;
   bool _isDeletingAccount = false;
+  final Map<CommuteSlot, bool> _commutePush = {
+    for (final slot in CommuteSlot.values) slot: false,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (CommutePushService.isSupported) _loadCommutePush();
+  }
+
+  Future<void> _loadCommutePush() async {
+    try {
+      for (final slot in CommuteSlot.values) {
+        final enabled = await CommutePushService.instance.isEnabled(slot);
+        if (!mounted) return;
+        setState(() => _commutePush[slot] = enabled);
+      }
+    } catch (error) {
+      debugPrint('Commute push state load failed: $error');
+    }
+  }
+
+  Future<void> _setCommutePush(CommuteSlot slot, bool enabled) async {
+    String? message;
+    try {
+      if (await CommutePushService.instance.setEnabled(slot, enabled)) {
+        if (mounted) setState(() => _commutePush[slot] = enabled);
+        // 권한을 다시 허용했다면 다른 알림도 함께 살아나므로 둘 다 새로 읽는다.
+        await _loadCommutePush();
+      } else {
+        message = '휴대폰 설정에서 AIPod 알림을 허용한 뒤 다시 켜 주세요.';
+      }
+    } catch (error) {
+      debugPrint('Commute push toggle failed: $error');
+      message = '알림 설정을 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    }
+    if (message == null || !mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> _confirmAndDeleteAccount() async {
     if (_isAccountDeletionDialogOpen || _isDeletingAccount) return;
@@ -164,6 +206,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 },
                               ),
                               const SizedBox(height: 12),
+                              if (CommutePushService.isSupported) ...[
+                                _SettingsToggleTile(
+                                  icon: Icons.wb_sunny_outlined,
+                                  title: '출근길 알림',
+                                  subtitle: '평일 오전 8시에 오늘의 에피소드 알림',
+                                  value: _commutePush[CommuteSlot.morning]!,
+                                  onChanged: (value) => _setCommutePush(
+                                    CommuteSlot.morning,
+                                    value,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _SettingsToggleTile(
+                                  icon: Icons.nights_stay_outlined,
+                                  title: '퇴근길 알림',
+                                  subtitle: '평일 오후 6시 30분에 오늘의 에피소드 알림',
+                                  value: _commutePush[CommuteSlot.evening]!,
+                                  onChanged: (value) => _setCommutePush(
+                                    CommuteSlot.evening,
+                                    value,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
                               _SettingsActionTile(
                                 icon: Icons.download_done_rounded,
                                 title: '오프라인 저장 컨텐츠',
