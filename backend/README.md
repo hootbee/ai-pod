@@ -220,6 +220,7 @@ curl -X POST http://localhost:3000/card-news/test/$(
 | `AUDIO_OUTPUT_DIR` | `./audio-files` | 오디오 파일 저장 경로 |
 | `DISCORD_WEBHOOK_URL` | — | Discord 알림 웹훅 URL (선택) |
 | `FIREBASE_SERVICE_ACCOUNT_BASE64` | — | 출퇴근길 푸시(평일 08:00·18:30 KST)용 Firebase 서비스 계정 JSON의 base64 한 줄 (선택, 비우면 전송 안 함) |
+| `PUBLIC_BASE_URL` | `http://168.138.214.118:3000` | 푸시 썸네일을 휴대폰이 내려받을 공개 주소 (선택) |
 | `MIN_ARTICLES` | `3` | 파이프라인 실행 최소 기사 수 |
 | `JWT_SECRET` | — | JWT 서명 키 (필수) |
 | `JWT_ACCESS_EXPIRES_IN` | `3600` | Access Token 만료 (초) |
